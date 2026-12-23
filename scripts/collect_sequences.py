@@ -106,6 +106,7 @@ def main():
                 }
             )
             manifest["synthetic"] = False
+            manifest["feature_dim"] = LANDMARK_DIM
             (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
             print(f"Saved {path} ({arr.shape[0]} frames)")
             frames = []

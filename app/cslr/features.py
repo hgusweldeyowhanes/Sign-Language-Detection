@@ -5,8 +5,13 @@ from typing import Deque, Iterable, Optional, Sequence
 
 import numpy as np
 
-# MediaPipe Hands: 21 landmarks × (x, y, z)
-LANDMARK_DIM = 21 * 3
+# MediaPipe Hands: 21 landmarks × (x, y, z), plus wrist xyz in signing space.
+SHAPE_DIM = 21 * 3
+WRIST_DIM = 3
+LANDMARK_DIM = SHAPE_DIM + WRIST_DIM
+# Wrist lives in 0–1 image space; palm-normalized shape deltas are larger.
+# Scale wrist speed so a modest wave clears the 0.015 idle gate.
+WRIST_ACTIVITY_GAIN = 3.0
 
 
 def landmarks_to_vector(
@@ -14,19 +19,23 @@ def landmarks_to_vector(
     *,
     handedness: str = "Right",
 ) -> np.ndarray:
-    """Flatten 21 hand landmarks to a 63-D vector, wrist-centered & scale-normalized."""
+    """Wrist-centered handshape (63-D) plus wrist xyz so waving signs keep trajectory."""
     vec = np.zeros(LANDMARK_DIM, dtype=np.float32)
     if not landmarks or len(landmarks) < 21:
         return vec
     pts = np.asarray(landmarks[:21], dtype=np.float32)
     wrist = pts[0].copy()
-    pts = pts - wrist
+    left = handedness.lower().startswith("left")
+    if left:
+        wrist[0] = 1.0 - wrist[0]
+    pts = pts - pts[0]
     # scale by palm size (wrist → middle MCP)
     scale = float(np.linalg.norm(pts[9]) + 1e-6)
     pts = pts / scale
-    if handedness.lower().startswith("left"):
+    if left:
         pts[:, 0] *= -1.0  # mirror to right-hand canonical space
-    vec[:] = pts.reshape(-1)
+    vec[:SHAPE_DIM] = pts.reshape(-1)
+    vec[SHAPE_DIM:] = wrist
     return vec
 
 
@@ -91,9 +100,14 @@ class SequenceBuffer:
         return normalize_sequence(arr)
 
     def activity(self) -> float:
-        """Mean frame-to-frame motion — used to gate idle vs signing."""
+        """Mean frame-to-frame motion, including wrist trajectory, for idle vs signing."""
         if len(self._buf) < 2:
             return 0.0
         arr = np.stack(list(self._buf), axis=0)
         deltas = np.linalg.norm(np.diff(arr, axis=0), axis=1)
-        return float(deltas.mean())
+        shape_motion = float(deltas.mean())
+        if arr.shape[1] >= LANDMARK_DIM:
+            wrist_deltas = np.linalg.norm(np.diff(arr[:, SHAPE_DIM:], axis=0), axis=1)
+            wrist_motion = float(wrist_deltas.mean()) * WRIST_ACTIVITY_GAIN
+            return max(shape_motion, wrist_motion)
+        return shape_motion

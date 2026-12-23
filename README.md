@@ -63,7 +63,7 @@ python scripts/collect_sequences.py
 ```
 Webcam
   → MediaPipe Hands (21 landmarks × xyz)
-  → wrist-centered / scale-normalized features (63-D)
+  → wrist-centered handshape (63-D) + wrist xyz trajectory (66-D)
   → sliding window (T=48) + speed/noise augmentation (train)
   → cnn1d | BiLSTM | compact Transformer
   → gloss debounce → continuous sentence buffer

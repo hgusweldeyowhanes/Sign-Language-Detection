@@ -6,7 +6,7 @@ from typing import Optional
 
 import numpy as np
 
-from .features import SequenceBuffer, landmarks_to_vector
+from .features import LANDMARK_DIM, SequenceBuffer, landmarks_to_vector
 
 
 @dataclass
@@ -52,7 +52,7 @@ class ContinuousRecognizer:
         labels: list[str],
         architecture: str = "lstm",
         seq_len: int = 48,
-        feat_dim: int = 63,
+        feat_dim: int = LANDMARK_DIM,
         **kwargs,
     ) -> "ContinuousRecognizer":
         import tensorflow as tf

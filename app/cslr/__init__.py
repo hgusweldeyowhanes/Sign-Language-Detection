@@ -1,8 +1,9 @@
 """Continuous Sign Language Recognition (CSLR) — spatiotemporal landmark models."""
 
-from .features import SequenceBuffer, landmarks_to_vector, normalize_sequence
+from .features import LANDMARK_DIM, SequenceBuffer, landmarks_to_vector, normalize_sequence
 
 __all__ = [
+    "LANDMARK_DIM",
     "SequenceBuffer",
     "landmarks_to_vector",
     "normalize_sequence",

@@ -9,7 +9,7 @@
     "I_LOVE_YOU",
     "GOODBYE"
   ],
-  "feature_dim": 63,
+  "feature_dim": 66,
   "seq_len_default": 48,
   "synthetic": true,
   "samples": [
