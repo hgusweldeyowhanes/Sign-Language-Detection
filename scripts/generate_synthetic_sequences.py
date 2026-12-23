@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.config import CSLR_LABELS  # noqa: E402
-from app.cslr.features import LANDMARK_DIM  # noqa: E402
+from app.cslr.features import LANDMARK_DIM, SHAPE_DIM  # noqa: E402
 
 DEFAULT_LABELS = list(CSLR_LABELS)
 
@@ -39,6 +39,10 @@ def synth_sequence(label_id: int, length: int, rng: np.random.Generator) -> np.n
         seq[:, tip * 3] += amp * np.sin(freq * t + phase)
         seq[:, tip * 3 + 1] += amp * np.cos(freq * t + phase * 0.5)
     seq += rng.normal(0, 0.01, size=seq.shape).astype(np.float32)
+    # Wrist trajectory in signing space so translation-only glosses stay visible.
+    seq[:, SHAPE_DIM] = 0.45 + 0.08 * np.sin(freq * t + phase)
+    seq[:, SHAPE_DIM + 1] = 0.50 + 0.06 * np.cos(freq * t + phase * 0.5)
+    seq[:, SHAPE_DIM + 2] = 0.02 * np.sin(t)
     return seq
 
 
